@@ -44,15 +44,15 @@
 
 - [ ] Integrar en orden las propuestas apiladas: Fase 1 → Fase 2 → Fase 3 → Fase 4.
 - [ ] Confirmar applicationId, versionCode, versionName, targetSdk y permisos del manifiesto antes del build final.
-- [ ] Ejecutar el flujo de build Android del repositorio y comprobar que el artefacto Release se firma con el keystore de publicación correcto.
+- [ ] Ejecutar el flujo de build Android sobre la rama aprobada y comprobar que el artefacto Release se firma con el keystore correcto. El flujo ahora acepta source_ref y comprueba APK/AAB, firma, paquete y versión.
 - [ ] No subir keystores ni contraseñas al repositorio; comprobar que los secretos de firma están configurados en GitHub Actions.
-- [ ] Instalar el artefacto Release en el Redmi 14C con Android 14 y repetir las pruebas de red, guardados, compartir y botón Atrás.
+- [ ] Instalar el artefacto Release en el Redmi 14C con Android 14 y un dispositivo/emulador Android 16; repetir las pruebas de red, guardados, compartir y botón Atrás.
 - [ ] Confirmar que el artefacto, el SHA-256 y la versión coinciden antes de cargarlo a Play Console o Samsung Galaxy Store.
 - [ ] Verificar el sitio público y sus enlaces HTTPS después de integrar los cambios a main.
 
-## Riesgos y alcance comprobado
+## Revisiones completadas\n\n- [x] Sintaxis JavaScript de index.html comprobada con node --check.\n- [x] Manifiesto: INTERNET presente y cleartext desactivado.\n- [x] Se detectó y corrigió la versión de Android Gradle Plugin y el flujo Release para API 36, versión 1.0.1 y secretos de firma con nombres consistentes.\n- [ ] No se ejecutó todavía un build Gradle en GitHub Actions; el flujo debug/release de rama se ejecutará al recibir el cambio y el artefacto Release manual requiere secretos válidos.\n- [ ] No se completó una prueba interactiva en navegador ni en teléfono/emulador; no hay Android SDK, Gradle ni ADB disponibles en este espacio.\n\n## Riesgos y alcance comprobado
 
 - La implementación actual del repositorio es HTML/JavaScript servida dentro de una app Android WebView; no es una aplicación Flutter.
 - La caché y los favoritos usan almacenamiento local del WebView. No se sincronizan entre dispositivos y se pierden al borrar los datos de la aplicación.
 - Se comprobó la sintaxis JavaScript con node --check; aún faltan compilación Release, pruebas manuales en el teléfono y validación de las políticas RLS.
-- Las tres propuestas de código están en ramas/pull requests apilados. El sitio público no recibe estos cambios hasta que se integren a main.
+- Las propuestas de código siguen en ramas/pull requests apilados. El sitio público no recibe estos cambios hasta que se integren a main.\n- Google Play exige API 36 para nuevas aplicaciones y actualizaciones desde el 31 de agosto de 2026. Referencia: [Requisitos de nivel de API de destino de Google Play](https://support.google.com/googleplay/android-developer/answer/11926878?hl=es).

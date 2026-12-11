@@ -1,0 +1,58 @@
+# Lista de cierre y pruebas de TSN Chile
+
+**Estado:** guía de verificación previa al build comercial. Las casillas siguen pendientes hasta hacer cada comprobación en el sitio y en Android.
+
+## 1. Datos y conexión
+
+- [ ] Abrir Trabajo, Servicios, Negocios y Panoramas con conexión. Confirmar que cada categoría solo muestra su contenido.
+- [ ] Probar búsqueda global por cargo, negocio, comuna y título de panorama; probar los filtros de Trabajo y el botón «Ver todos».
+- [ ] Confirmar que ofertas con fecha de cierre pasada y panoramas terminados ya no aparecen.
+- [ ] Abrir las secciones con conexión para llenar la caché; activar modo avión y volver a consultarlas. Confirmar que se muestra el aviso de contenido guardado.
+- [ ] Con la caché vacía y en modo avión, confirmar que el error es entendible y que «Reintentar» vuelve a consultar.
+- [ ] Restaurar la conexión y comprobar que «Actualizar ofertas» reemplaza los resultados guardados por los actuales.
+- [ ] Repetir en otro día y después de siete días: verificar que la caché vencida no se presente como información actual.
+- [ ] Simular una respuesta lenta o un error temporal y comprobar el timeout, el reintento limitado y que la pantalla siga respondiendo.
+
+## 2. Favoritos y compartir
+
+- [ ] Guardar un aviso, una oferta y un panorama; cerrar y volver a abrir TSN Chile y confirmar que siguen en «Mis guardados».
+- [ ] Quitar un elemento guardado y confirmar que desaparece de la lista.
+- [ ] Probar el límite de 300 guardados y el caso de almacenamiento local lleno o bloqueado.
+- [ ] En Android, compartir una oferta con el menú del sistema; cancelar y comprobar que la aplicación no muestra un error.
+- [ ] Probar la alternativa de copiar al portapapeles y pegar el texto y enlace en otra aplicación.
+- [ ] Borrar los datos de TSN Chile y confirmar que se borran los favoritos locales, sin afectar publicaciones o cuentas del servidor.
+
+## 3. Pantallas, navegación y accesibilidad
+
+- [ ] Abrir cada sección y usar «Volver». Confirmar que regresa a Inicio y devuelve el foco al control que abrió la vista.
+- [ ] Abrir una pantalla y usar el botón Atrás físico/de Android. Debe cerrar primero la vista interna; el siguiente Atrás puede salir de la aplicación.
+- [ ] Probar el botón Atrás mientras carga una búsqueda y después de mostrar resultados.
+- [ ] Recorrer las tarjetas de Inicio con teclado: Enter y Espacio deben abrir la sección.
+- [ ] Revisar etiquetas, foco visible, contraste y tamaño de toque en pantalla pequeña.
+- [ ] Activar «Quitar animaciones» o «Reducir movimiento» en Android y confirmar que los paneles abren sin transición.
+
+## 4. Formularios, autenticación y permisos de datos
+
+- [ ] Enviar un aviso sin imagen y otro con JPG/PNG/WEBP válidos; verificar límites de tamaño, mensajes y estado pendiente de revisión.
+- [ ] Probar errores de red al subir una imagen y enviar un aviso; no debe mostrarse éxito si el servidor no confirmó el envío.
+- [ ] Confirmar que un usuario no administrador no puede listar pendientes ni moderar avisos; confirmar aprobación/rechazo solo con sesión autorizada.
+- [ ] Revisar en Supabase las políticas RLS de avisos, ofertas, panoramas, solicitudes de administración y almacenamiento antes de publicar.
+- [ ] Confirmar que las rutas de postulación y fuentes externas usan HTTPS y se abren fuera de la navegación interna.
+- [ ] Revisar que la política de privacidad publicada coincida con caché local, favoritos, sesión administrativa y portapapeles.
+
+## 5. Build Android y publicación
+
+- [ ] Integrar en orden las propuestas apiladas: Fase 1 → Fase 2 → Fase 3 → Fase 4.
+- [ ] Confirmar applicationId, versionCode, versionName, targetSdk y permisos del manifiesto antes del build final.
+- [ ] Ejecutar el flujo de build Android del repositorio y comprobar que el artefacto Release se firma con el keystore de publicación correcto.
+- [ ] No subir keystores ni contraseñas al repositorio; comprobar que los secretos de firma están configurados en GitHub Actions.
+- [ ] Instalar el artefacto Release en el Redmi 14C con Android 14 y repetir las pruebas de red, guardados, compartir y botón Atrás.
+- [ ] Confirmar que el artefacto, el SHA-256 y la versión coinciden antes de cargarlo a Play Console o Samsung Galaxy Store.
+- [ ] Verificar el sitio público y sus enlaces HTTPS después de integrar los cambios a main.
+
+## Riesgos y alcance comprobado
+
+- La implementación actual del repositorio es HTML/JavaScript servida dentro de una app Android WebView; no es una aplicación Flutter.
+- La caché y los favoritos usan almacenamiento local del WebView. No se sincronizan entre dispositivos y se pierden al borrar los datos de la aplicación.
+- Se comprobó la sintaxis JavaScript con node --check; aún faltan compilación Release, pruebas manuales en el teléfono y validación de las políticas RLS.
+- Las tres propuestas de código están en ramas/pull requests apilados. El sitio público no recibe estos cambios hasta que se integren a main.

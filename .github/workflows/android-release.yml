@@ -1,6 +1,13 @@
 name: TSN Chile - APK y AAB firmados
+
 on:
   workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Rama, etiqueta o commit que se compilará"
+        required: true
+        default: main
+        type: string
 
 permissions:
   contents: read
@@ -9,58 +16,58 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Obtener versión aprobada
+      - name: Obtener fuente seleccionada
         uses: actions/checkout@v4
         with:
-          ref: cierre-tsn-1.0
+          ref: ${{ inputs.source_ref }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
       - name: Verificar secretos de firma
         env:
           TSN_KEYSTORE_BASE64: ${{ secrets.TSN_KEYSTORE_BASE64 }}
-          TSN_STORE_PASSWORD: ${{ secrets.TSN_KEYSTORE_PASSWORD }}
+          TSN_KEYSTORE_PASSWORD: ${{ secrets.TSN_KEYSTORE_PASSWORD }}
           TSN_KEY_ALIAS: ${{ secrets.TSN_KEY_ALIAS }}
           TSN_KEY_PASSWORD: ${{ secrets.TSN_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           test -n "$TSN_KEYSTORE_BASE64" || { echo "Falta TSN_KEYSTORE_BASE64"; exit 1; }
-          test -n "$TSN_STORE_PASSWORD" || { echo "Falta TSN_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$TSN_KEYSTORE_PASSWORD" || { echo "Falta TSN_KEYSTORE_PASSWORD"; exit 1; }
           test -n "$TSN_KEY_ALIAS" || { echo "Falta TSN_KEY_ALIAS"; exit 1; }
           test -n "$TSN_KEY_PASSWORD" || { echo "Falta TSN_KEY_PASSWORD"; exit 1; }
           printf '%s' "$TSN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tsn-release.jks"
           chmod 600 "$RUNNER_TEMP/tsn-release.jks"
           echo "TSN_KEYSTORE_PATH=$RUNNER_TEMP/tsn-release.jks" >> "$GITHUB_ENV"
-      - name: Instalar SDK 36
+      - name: Instalar SDK 36 y Build Tools
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0'
       - name: Instalar Gradle 8.11.1
         run: |
           wget -q https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
           unzip -q gradle-8.11.1-bin.zip
       - name: Compilar APK y AAB release
         env:
-          TSN_STORE_PASSWORD: ${{ secrets.TSN_KEYSTORE_PASSWORD }}
+          TSN_KEYSTORE_PASSWORD: ${{ secrets.TSN_KEYSTORE_PASSWORD }}
           TSN_KEY_ALIAS: ${{ secrets.TSN_KEY_ALIAS }}
           TSN_KEY_PASSWORD: ${{ secrets.TSN_KEY_PASSWORD }}
         run: ./gradle-8.11.1/bin/gradle --no-daemon :app:assembleRelease :app:bundleRelease
-      - name: Verificar APK firmada
+      - name: Verificar firma y versión
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$APK"
           test -s "$AAB"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          PACKAGE_INFO=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
-          if ! grep -Fq "package: name='cl.tsnchile.app'" <<< "$PACKAGE_INFO"; then
-            echo "::error::El paquete APK no corresponde a cl.tsnchile.app"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          jarsigner -verify -certs "$AAB" >/dev/null
+          PACKAGE_INFO=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")
+          grep -Fq "package: name='cl.tsnchile.app' versionCode='2' versionName='1.0.1'" <<< "$PACKAGE_INFO" || {
+            echo "::error::El APK no corresponde a cl.tsnchile.app 1.0.1 (versionCode 2)"
             exit 1
-          fi
-          # Android empaqueta los recursos con rutas calificadas y nombres compilados.
-          # El logo aprobado ya se comprueba en el manifiesto del proyecto.
-          echo "APK firmada, paquete correcto y AAB generada."
+          }
+          echo "APK firmada, AAB firmada y versión validada."
       - name: Subir APK y AAB firmados
         uses: actions/upload-artifact@v4
         with:
